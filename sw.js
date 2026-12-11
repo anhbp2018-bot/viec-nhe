@@ -1,4 +1,4 @@
-// Giúp Android nhận trang là ứng dụng cài được. Không lưu dữ liệu nào.
+// Bản 1.3 (biểu tượng mới). Giúp Android nhận trang là ứng dụng cài được. Không lưu dữ liệu nào.
 self.addEventListener('install', function () { self.skipWaiting(); });
 self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
 self.addEventListener('fetch', function (e) {

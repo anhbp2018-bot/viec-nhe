@@ -10,8 +10,10 @@
 <meta name="apple-mobile-web-app-title" content="Việc nhẹ">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="referrer" content="no-referrer">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=13">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="shortcut icon" href="favicon.ico">
 <style>
 html,body{margin:0;height:100%;background:#fff;font-family:"Segoe UI",Arial,sans-serif;overflow:hidden}
 #splash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(#880E4F,#E71D62);color:#fff;text-align:center;padding:24px}
@@ -32,7 +34,7 @@ html,body{margin:0;height:100%;background:#fff;font-family:"Segoe UI",Arial,sans
 </head>
 <body>
 <div id="splash"><img src="apple-touch-icon.png" alt=""><h1>Việc nhẹ - Lương cao</h1><p>Phòng Hậu cần - Kỹ thuật</p><p style="margin-top:18px">Đang mở…</p></div>
-<iframe id="app" title="Việc nhẹ - Lương cao" allow="clipboard-write"></iframe>
+<iframe id="app" title="Việc nhẹ - Lương cao" allow="clipboard-write; web-share"></iframe>
 <div id="sheet" role="dialog" aria-label="Cài biểu tượng app"><h3>📲 Cài biểu tượng lên màn hình chính</h3><div id="sheetBody"></div><div class="row"><button class="sec" id="later">Để sau</button><button class="pri" id="installBtn">Đã hiểu</button></div></div>
 <div id="err"><h2>Chưa dán địa chỉ app</h2><p>Mở tệp <b>cau-hinh.js</b>, dán địa chỉ app (kết thúc bằng <b>/exec</b>) vào giữa hai dấu nháy rồi lưu lại.</p></div>
 <script src="cau-hinh.js"></script>
@@ -51,7 +53,10 @@ html,body{margin:0;height:100%;background:#fff;font-family:"Segoe UI",Arial,sans
   }
   // Chuyển nguyên phần sau dấu ? (link Zalo: k=…, id=…, v=…) cho app, rồi làm sạch địa chỉ trên thanh trình duyệt
   // để biểu tượng ngoài màn hình chính không mang theo link riêng.
-  frame.src = APP + (location.search || '');
+  // Gửi kèm phiên đã lưu (s) và địa chỉ trang này (w) để app vào thẳng, không phải chờ tin nhắn qua lại.
+  var q = location.search || '', tok = ls(KEY);
+  q += (q ? '&' : '?') + 'w=' + encodeURIComponent(location.origin + location.pathname) + (/^[A-Za-z0-9]{20,80}$/.test(tok) ? '&s=' + tok : '');
+  frame.src = APP + q;
   if (location.search && history.replaceState) history.replaceState(null, '', location.pathname);
   frame.onload = function () { frame.classList.add('on'); setTimeout(function () { document.getElementById('splash').style.display = 'none'; }, 400); };
 
