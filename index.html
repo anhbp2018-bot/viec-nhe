@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Việc nhẹ - Lương cao</title>
+<meta name="theme-color" content="#880E4F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Việc nhẹ">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="referrer" content="no-referrer">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="favicon.png">
+<style>
+html,body{margin:0;height:100%;background:#fff;font-family:"Segoe UI",Arial,sans-serif;overflow:hidden}
+#splash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(#880E4F,#E71D62);color:#fff;text-align:center;padding:24px}
+#splash img{width:96px;height:96px;border-radius:22px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#splash h1{font-size:20px;margin:18px 0 4px}
+#splash p{margin:0;color:#FFE3EC;font-size:14px}
+#app{position:fixed;left:0;right:0;top:0;bottom:0;width:100%;height:100%;border:0;opacity:0;transition:opacity .3s}
+#app.on{opacity:1}
+#sheet{position:fixed;left:0;right:0;bottom:0;background:#fff;border-radius:16px 16px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.25);padding:18px 20px calc(18px + env(safe-area-inset-bottom));font-size:15px;color:#2B2B2B;transform:translateY(110%);transition:transform .3s;z-index:9}
+#sheet.on{transform:none}
+#sheet h3{margin:0 0 8px;color:#880E4F;font-size:17px}
+#sheet ol{margin:6px 0 14px;padding-left:22px;line-height:1.75}
+#sheet .row{display:flex;gap:10px}
+#sheet button{flex:1;min-height:44px;border:0;border-radius:10px;font-size:15px;font-weight:700}
+.pri{background:#C2185B;color:#fff}.sec{background:#FCE4EC;color:#C2185B}
+#err{display:none;position:fixed;inset:0;background:#fff;padding:32px;color:#880E4F;line-height:1.6}
+</style>
+</head>
+<body>
+<div id="splash"><img src="apple-touch-icon.png" alt=""><h1>Việc nhẹ - Lương cao</h1><p>Phòng Hậu cần - Kỹ thuật</p><p style="margin-top:18px">Đang mở…</p></div>
+<iframe id="app" title="Việc nhẹ - Lương cao" allow="clipboard-write"></iframe>
+<div id="sheet" role="dialog" aria-label="Cài biểu tượng app"><h3>📲 Cài biểu tượng lên màn hình chính</h3><div id="sheetBody"></div><div class="row"><button class="sec" id="later">Để sau</button><button class="pri" id="installBtn">Đã hiểu</button></div></div>
+<div id="err"><h2>Chưa dán địa chỉ app</h2><p>Mở tệp <b>cau-hinh.js</b>, dán địa chỉ app (kết thúc bằng <b>/exec</b>) vào giữa hai dấu nháy rồi lưu lại.</p></div>
+<script src="cau-hinh.js"></script>
+<script>
+(function () {
+  var APP = String(window.APP_URL || '').trim();
+  var UA = navigator.userAgent || '';
+  var IOS = /iPhone|iPad|iPod/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  // iPhone: không gắn manifest để "Thêm vào MH chính" lấy đúng địa chỉ đang mở (kèm vé vào lần đầu). Máy khác: gắn manifest để cài như ứng dụng.
+  if (!IOS) { var ml = document.createElement('link'); ml.rel = 'manifest'; ml.href = 'manifest.webmanifest'; document.head.appendChild(ml); }
+  var KEY = 'vnlc_session_wrap', SEEN = 'vnlc_install_seen';
+  var frame = document.getElementById('app');
+  function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k) || ''; if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) { return ''; } }
+  if (!/^https:\/\/script\.google\.com\/(a\/[^\/]+\/)?macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(APP)) {
+    document.getElementById('splash').style.display = 'none'; document.getElementById('err').style.display = 'block'; return;
+  }
+  // Chuyển nguyên phần sau dấu ? (link Zalo: k=…, id=…, v=…) cho app, rồi làm sạch địa chỉ trên thanh trình duyệt
+  // để biểu tượng ngoài màn hình chính không mang theo link riêng.
+  frame.src = APP + (location.search || '');
+  if (location.search && history.replaceState) history.replaceState(null, '', location.pathname);
+  frame.onload = function () { frame.classList.add('on'); setTimeout(function () { document.getElementById('splash').style.display = 'none'; }, 400); };
+
+  // Nhận tin từ app (chỉ từ máy chủ của Google Apps Script).
+  window.addEventListener('message', function (e) {
+    if (!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/i.test(e.origin) || !e.data || typeof e.data !== 'object') return;
+    var d = e.data;
+    if (d.vnlc === 'hello' && e.source) e.source.postMessage({ vnlc: 'session', token: ls(KEY), wantIcon: IOS && !standalone() && !/Zalo/i.test(UA) }, e.origin);
+    else if (d.vnlc === 'icon' && typeof d.k === 'string' && /^[A-Za-z0-9_.-]{20,80}$/.test(d.k) && IOS && !standalone() && history.replaceState) history.replaceState(null, '', location.pathname + '?k=' + d.k);
+    else if (d.vnlc === 'save' && typeof d.token === 'string' && d.token.length <= 200) ls(KEY, d.token);
+    else if (d.vnlc === 'clear') ls(KEY, '');
+    else if (d.vnlc === 'install') showSheet(true);
+    else if (d.vnlc === 'ready') { if (!ls(SEEN) && isPhone() && !standalone()) setTimeout(function () { showSheet(false); }, 1500); }
+  });
+
+  function standalone() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
+  function kind() {
+    var ua = navigator.userAgent || '';
+    if (/Zalo/i.test(ua)) return 'zalo';
+    if (/iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return /CriOS|FxiOS|EdgiOS/i.test(ua) ? 'ios-other' : 'ios';
+    if (/Android/i.test(ua)) return 'android';
+    return 'pc';
+  }
+  function isPhone() { return kind() !== 'pc'; }
+  var deferred = null;
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; });
+  window.addEventListener('appinstalled', function () { ls(SEEN, '1'); hide(); });
+  var STEPS = {
+    zalo: '<p>Bạn đang mở trong Zalo nên chưa cài được.</p><ol><li>Bấm <b>⋯</b> ở góc trên bên phải.</li><li>Chọn <b>Mở bằng trình duyệt</b>.</li><li>Trình duyệt mở app và hiện hướng dẫn cài.</li></ol>',
+    ios: '<ol><li>Bấm nút <b>Chia sẻ</b> (hình vuông có mũi tên lên) ở thanh dưới.</li><li>Kéo xuống, chọn <b>Thêm vào MH chính</b>.</li><li>Bấm <b>Thêm</b> ở góc trên bên phải.</li></ol>',
+    'ios-other': '<ol><li>Bấm nút <b>Chia sẻ</b> ở thanh địa chỉ.</li><li>Chọn <b>Thêm vào MH chính</b>, rồi bấm <b>Thêm</b>.</li></ol><p>Không thấy mục này thì mở bằng Safari.</p>',
+    android: '<ol><li>Bấm <b>⋮</b> ở góc trên bên phải Chrome.</li><li>Chọn <b>Thêm vào màn hình chính</b> hoặc <b>Cài đặt ứng dụng</b>.</li><li>Bấm <b>Cài đặt</b> hoặc <b>Thêm</b>.</li></ol>',
+    pc: '<p>Mở địa chỉ này trên điện thoại để cài biểu tượng.</p>'
+  };
+  function showSheet(asked) {
+    if (standalone()) { if (asked) alert('App đã được cài, bạn đang mở từ biểu tượng ngoài màn hình chính 👍'); return; }
+    var k = kind(), btn = document.getElementById('installBtn');
+    document.getElementById('sheetBody').innerHTML = (k === 'android' && deferred) ? '<p>Bấm <b>Cài app</b> để thêm biểu tượng ra màn hình chính. Lần sau mở app bằng một chạm.</p>' : STEPS[k];
+    btn.textContent = (k === 'android' && deferred) ? 'Cài app' : 'Đã hiểu';
+    document.getElementById('sheet').classList.add('on');
+  }
+  function hide() { document.getElementById('sheet').classList.remove('on'); }
+  document.getElementById('later').onclick = function () { ls(SEEN, '1'); hide(); };
+  document.getElementById('installBtn').onclick = function () {
+    ls(SEEN, '1');
+    if (deferred) { deferred.prompt(); deferred.userChoice.then(function () { deferred = null; hide(); }); } else hide();
+  };
+  if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js'); } catch (e) { } }
+})();
+</script>
+</body>
+</html>

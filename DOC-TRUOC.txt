@@ -1,0 +1,9 @@
+TRANG MỞ APP "VIỆC NHẸ - LƯƠNG CAO"
+
+Thư mục này là một trang web nhỏ, nhúng app Apps Script vào bên trong.
+Nhờ vậy app mở không có dải chữ xám của Google, và cài được biểu tượng ra màn hình chính.
+
+Cách đưa lên mạng miễn phí bằng GitHub Pages: xem Phần 2 trong tệp HUONG-DAN-NANG-CAP-v1.1.pdf.
+Chỉ cần sửa một dòng trong cau-hinh.js (dán địa chỉ /exec của app).
+
+Trang này không chứa dữ liệu nào của Phòng. Dữ liệu vẫn nằm trong file Google Trang tính của bạn.
