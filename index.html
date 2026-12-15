@@ -29,13 +29,35 @@ html,body{margin:0;height:100%;background:#fff;font-family:"Segoe UI",Arial,sans
 #sheet .row{display:flex;gap:10px}
 #sheet button{flex:1;min-height:44px;border:0;border-radius:10px;font-size:15px;font-weight:700}
 .pri{background:#C2185B;color:#fff}.sec{background:#FCE4EC;color:#C2185B}
+#snap{display:none;position:fixed;inset:0;background:#FFF6F9;color:#2B2B2B;overflow:auto;padding:calc(12px + env(safe-area-inset-top)) 14px 24px;font-size:14px}
+#snap .hd{background:linear-gradient(135deg,#880E4F,#C2185B);color:#fff;border-radius:14px;padding:14px 16px;margin-bottom:12px}
+#snap .hd b{font-size:17px}
+#snap .ld{font-size:13px;color:#FFE3EC;margin-top:4px}
+#snap .ct{display:flex;gap:8px;margin-bottom:12px}
+#snap .ct div{flex:1;background:#fff;border:1px solid #F0CFDB;border-radius:10px;padding:8px 4px;text-align:center;font-size:12px;color:#7A6A70}
+#snap .ct b{display:block;font-size:20px;color:#880E4F}
+#snap .ct .r b{color:#D32F2F}
+#snap h4{margin:4px 2px 8px;color:#880E4F;font-size:14px}
+#snap .it{background:#fff;border:1px solid #F0CFDB;border-left:4px solid #C2185B;border-radius:8px;padding:9px 12px;margin-bottom:7px;line-height:1.35}
+#snap .it small{display:block;color:#7A6A70;font-size:12px;margin-top:2px}
+#snap .it.late{border-left-color:#D32F2F}#snap .it.late small{color:#D32F2F}
+#snap .it.high{border-left-color:#E65100}
+#snap .em{color:#7A6A70;text-align:center;padding:16px}
+#psheet{position:fixed;left:0;right:0;bottom:0;background:#fff;border-radius:16px 16px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.25);padding:18px 20px calc(18px + env(safe-area-inset-bottom));font-size:15px;color:#2B2B2B;line-height:1.5;transform:translateY(110%);transition:transform .3s;z-index:10}
+#psheet.on{transform:none}
+#psheet h3{margin:0 0 8px;color:#880E4F;font-size:17px}
+#psheet p{margin:0 0 14px}
+#psheet .row{display:flex;gap:10px}
+#psheet button{flex:1;min-height:44px;border:0;border-radius:10px;font-size:15px;font-weight:700}
 #err{display:none;position:fixed;inset:0;background:#fff;padding:32px;color:#880E4F;line-height:1.6}
 </style>
 </head>
 <body>
 <div id="splash"><img src="apple-touch-icon.png" alt=""><h1>Việc nhẹ - Lương cao</h1><p>Phòng Hậu cần - Kỹ thuật</p><p style="margin-top:18px">Đang mở…</p></div>
+<div id="snap" aria-live="polite"></div>
 <iframe id="app" title="Việc nhẹ - Lương cao" allow="clipboard-write; web-share"></iframe>
 <div id="sheet" role="dialog" aria-label="Cài biểu tượng app"><h3>📲 Cài biểu tượng lên màn hình chính</h3><div id="sheetBody"></div><div class="row"><button class="sec" id="later">Để sau</button><button class="pri" id="installBtn">Đã hiểu</button></div></div>
+<div id="psheet" role="dialog" aria-label="Bật thông báo"><h3>🔔 Bật thông báo trên máy này</h3><p id="pbody">Khi có việc mới giao cho bạn, điện thoại đổ chuông và hiện thông báo, kể cả lúc app đang đóng. Bấm <b>Bật thông báo</b>, rồi chọn <b>Cho phép</b>.</p><div class="row"><button class="sec" id="pno">Để sau</button><button class="pri" id="pyes">Bật thông báo</button></div></div>
 <div id="err"><h2>Chưa dán địa chỉ app</h2><p>Mở tệp <b>cau-hinh.js</b>, dán địa chỉ app (kết thúc bằng <b>/exec</b>) vào giữa hai dấu nháy rồi lưu lại.</p></div>
 <script src="cau-hinh.js"></script>
 <script>
@@ -45,7 +67,7 @@ html,body{margin:0;height:100%;background:#fff;font-family:"Segoe UI",Arial,sans
   var IOS = /iPhone|iPad|iPod/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   // iPhone: không gắn manifest để "Thêm vào MH chính" lấy đúng địa chỉ đang mở (kèm vé vào lần đầu). Máy khác: gắn manifest để cài như ứng dụng.
   if (!IOS) { var ml = document.createElement('link'); ml.rel = 'manifest'; ml.href = 'manifest.webmanifest'; document.head.appendChild(ml); }
-  var KEY = 'vnlc_session_wrap', SEEN = 'vnlc_install_seen';
+  var KEY = 'vnlc_session_wrap', SEEN = 'vnlc_install_seen', SNAP = 'vnlc_snap';
   var frame = document.getElementById('app');
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k) || ''; if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) { return ''; } }
   if (!/^https:\/\/script\.google\.com\/(a\/[^\/]+\/)?macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(APP)) {
@@ -58,16 +80,56 @@ html,body{margin:0;height:100%;background:#fff;font-family:"Segoe UI",Arial,sans
   q += (q ? '&' : '?') + 'w=' + encodeURIComponent(location.origin + location.pathname) + (/^[A-Za-z0-9]{20,80}$/.test(tok) ? '&s=' + tok : '');
   frame.src = APP + q;
   if (location.search && history.replaceState) history.replaceState(null, '', location.pathname);
-  frame.onload = function () { frame.classList.add('on'); setTimeout(function () { document.getElementById('splash').style.display = 'none'; }, 400); };
+  // Bản 1.6.0-rc10: trong lúc chờ máy chủ, hiện ngay danh sách việc của lần mở trước (chỉ xem).
+  if (/^[A-Za-z0-9]{20,80}$/.test(tok)) showSnap();
+  frame.onload = function () { frame.classList.add('on'); setTimeout(function () { document.getElementById('splash').style.display = 'none'; document.getElementById('snap').style.display = 'none'; }, 400); };
+  function el(tag, cls, text) { var x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; }
+  function dm(s) { var a = String(s || '').slice(0, 10).split('-'); return a.length === 3 ? a[2] + '/' + a[1] : ''; }
+  function todayLocal() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  /** Chỉ giữ đúng các trường cần để xem trước; mọi giá trị đổi về chữ, cắt ngắn. */
+  function cleanSnap(d) {
+    var S = function (v, n) { return String(v == null ? '' : v).slice(0, n); }, N = function (v) { v = Math.floor(+v || 0); return v < 0 ? 0 : v > 9999 ? 9999 : v; };
+    var list = Array.isArray(d.tasks) ? d.tasks.slice(0, 30) : [];
+    return { v: 1, at: S(d.at, 19), name: S(d.name, 60), late: N(d.late), risk: N(d.risk), rev: N(d.rev), open: N(d.open),
+      tasks: list.map(function (t) { t = t || {}; return { title: S(t.title, 120), due: /^\d{4}-\d{2}-\d{2}$/.test(t.due) ? t.due : '', dueTime: /^\d{1,2}:\d{2}$/.test(t.dueTime) ? t.dueTime : '', risk: S(t.risk, 8), status: S(t.status, 8) }; }) };
+  }
+  function showSnap() {
+    var d; try { d = JSON.parse(ls(SNAP) || 'null'); } catch (e) { d = null; }
+    if (!d || d.v !== 1 || !Array.isArray(d.tasks)) return false;
+    d = cleanSnap(d);
+    var box = document.getElementById('snap'), hd = el('div', 'hd'), td = todayLocal();
+    hd.appendChild(el('b', '', 'Chào ' + (d.name || 'bạn') + ' 👋'));
+    hd.appendChild(el('div', 'ld', 'Đang cập nhật… Số liệu lúc ' + d.at.slice(11, 16) + ' ' + dm(d.at)));
+    box.appendChild(hd);
+    var ct = el('div', 'ct');
+    [['Đang làm', d.open, ''], ['Quá hạn', d.late, 'r'], ['Nguy cơ trễ', d.risk, ''], ['Chờ duyệt', d.rev, '']].forEach(function (c) { var x = el('div', c[2]); x.appendChild(el('b', '', String(c[1]))); x.appendChild(document.createTextNode(c[0])); ct.appendChild(x); });
+    box.appendChild(ct);
+    box.appendChild(el('h4', '', 'Việc của tôi'));
+    if (!d.tasks.length) box.appendChild(el('div', 'em', 'Không có việc đang làm 🎉'));
+    d.tasks.forEach(function (t) {
+      var late = t.due && t.due < td, it = el('div', 'it' + (late ? ' late' : t.risk === 'high' ? ' high' : ''), t.title);
+      it.appendChild(el('small', '', t.due ? (late ? '⚠️ Quá hạn ' : '⏰ Hạn ') + dm(t.due) + (t.dueTime ? ' ' + t.dueTime : '') : 'Không có hạn'));
+      box.appendChild(it);
+    });
+    document.getElementById('splash').style.display = 'none'; box.style.display = 'block';
+    return true;
+  }
 
   // Nhận tin từ app (chỉ từ máy chủ của Google Apps Script).
   window.addEventListener('message', function (e) {
     if (!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/i.test(e.origin) || !e.data || typeof e.data !== 'object') return;
     var d = e.data;
-    if (d.vnlc === 'hello' && e.source) e.source.postMessage({ vnlc: 'session', token: ls(KEY), wantIcon: IOS && !standalone() && !/Zalo/i.test(UA) }, e.origin);
+    APPO = e.origin;
+    if (d.vnlc === 'pushState') pushState(false);
+    else if (d.vnlc === 'pushOn' && typeof d.key === 'string' && /^[A-Za-z0-9_-]{80,100}$/.test(d.key)) { PKEY = d.key; if (!d.auto) pushAsk(); else if (!ls(PASKED) && (standalone() || kind() === 'pc')) setTimeout(pushAsk, 2500); }
+    else if (d.vnlc === 'seen' && typeof d.u === 'string' && d.u.length < 120 && Array.isArray(d.ids)) { var ids = d.ids.filter(function (x) { return typeof x === 'string' && /^[A-Za-z0-9_.:-]{1,60}$/.test(x); }).slice(0, 600); ls(SEENK, JSON.stringify({ u: d.u, ids: ids })); }
+    else if (d.vnlc === 'pushOff') pushOff();
+    else if (d.vnlc === 'hello' && e.source) { var sn = null; try { sn = JSON.parse(ls(SEENK) || 'null'); } catch (er) { } e.source.postMessage({ vnlc: 'session', token: ls(KEY), wantIcon: IOS && !standalone() && !/Zalo/i.test(UA), seen: sn }, e.origin); }
     else if (d.vnlc === 'icon' && typeof d.k === 'string' && /^[A-Za-z0-9_.-]{20,80}$/.test(d.k) && IOS && !standalone() && history.replaceState) history.replaceState(null, '', location.pathname + '?k=' + d.k);
     else if (d.vnlc === 'save' && typeof d.token === 'string' && d.token.length <= 200) ls(KEY, d.token);
-    else if (d.vnlc === 'clear') ls(KEY, '');
+    else if (d.vnlc === 'clear') { ls(KEY, ''); ls(SNAP, ''); ls(SEENK, ''); }
+    else if (d.vnlc === 'snap' && d.d && typeof d.d === 'object') { try { var j = JSON.stringify(cleanSnap(d.d)); if (j.length < 40000) ls(SNAP, j); } catch (er) { } }
+    else if (d.vnlc === 'pushSaved' && typeof d.endpoint === 'string' && d.endpoint.length < 900) ls(PSENT, d.endpoint);
     else if (d.vnlc === 'install') showSheet(true);
     else if (d.vnlc === 'ready') { if (!ls(SEEN) && isPhone() && !standalone()) setTimeout(function () { showSheet(false); }, 1500); }
   });
@@ -104,6 +166,61 @@ html,body{margin:0;height:100%;background:#fff;font-family:"Segoe UI",Arial,sans
     ls(SEEN, '1');
     if (deferred) { deferred.prompt(); deferred.userChoice.then(function () { deferred = null; hide(); }); } else hide();
   };
+
+  // ===== Thông báo đẩy (1.6.0-rc11) =====
+  // App chạy trong khung của Google nên không tự đăng ký thông báo được; trang mở app này làm thay rồi báo lại cho app.
+  var APPO = '', PKEY = '', PSENT = 'vnlc_push_sent', PASKED = 'vnlc_push_asked', SEENK = 'vnlc_seen';
+  function toApp(msg) { try { if (APPO && frame.contentWindow) frame.contentWindow.postMessage(msg, APPO); } catch (er) { } }
+  function pushCan() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+  function b64u(buf) { var b = new Uint8Array(buf), s = ''; for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function unb64u(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var r = atob(s), o = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) o[i] = r.charCodeAt(i); return o; }
+  function uaShort() { var k = kind(); return (k === 'ios' || k === 'ios-other' ? 'iPhone' : k === 'android' ? 'Android' : 'Máy tính') + (standalone() ? ' (biểu tượng)' : ''); }
+  function reg() { return navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }); }
+  /** Báo cho app tình trạng thông báo của máy này. sync=true: gửi lại đăng ký nếu máy chủ chưa có bản mới nhất. */
+  function pushState(sync) {
+    if (IOS && !standalone()) return toApp({ vnlc: 'push', state: 'needInstall' });
+    if (!pushCan()) return toApp({ vnlc: 'push', state: 'unsupported' });
+    if (Notification.permission === 'denied') return toApp({ vnlc: 'push', state: 'denied' });
+    reg().then(function (r) { return r.pushManager.getSubscription(); }).then(function (sub) {
+      if (!sub) return toApp({ vnlc: 'push', state: 'off' });
+      if (sync || ls(PSENT) !== sub.endpoint) toApp({ vnlc: 'pushSub', endpoint: sub.endpoint, ua: uaShort() });
+      toApp({ vnlc: 'push', state: 'on' });
+    }).catch(function () { toApp({ vnlc: 'push', state: 'unsupported' }); });
+  }
+  function pushAsk() {
+    if (IOS && !standalone()) return toApp({ vnlc: 'push', state: 'needInstall' });
+    if (!pushCan()) return toApp({ vnlc: 'push', state: 'unsupported' });
+    if (Notification.permission === 'denied') return toApp({ vnlc: 'push', state: 'denied' });
+    document.getElementById('psheet').classList.add('on');
+  }
+  function pushSub() {
+    var key = unb64u(PKEY);
+    Promise.resolve(Notification.permission === 'granted' ? 'granted' : Notification.requestPermission()).then(function (p) {
+      if (p !== 'granted') throw new Error(p === 'denied' ? 'denied' : 'default');
+      return reg();
+    }).then(function (r) {
+      return r.pushManager.getSubscription().then(function (old) {
+        // Khoá của app đổi thì đăng ký lại.
+        if (old && old.options && old.options.applicationServerKey && b64u(old.options.applicationServerKey) !== PKEY) return old.unsubscribe().then(function () { return null; });
+        return old;
+      }).then(function (old) { return old || r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }); });
+    }).then(function (sub) {
+      toApp({ vnlc: 'pushSub', endpoint: sub.endpoint, ua: uaShort() });
+      toApp({ vnlc: 'push', state: 'on' });
+    }).catch(function (er) {
+      toApp({ vnlc: 'push', state: er && er.message === 'denied' ? 'denied' : er && er.message === 'default' ? 'off' : 'error' });
+    });
+  }
+  function pushOff() {
+    if (!pushCan()) return toApp({ vnlc: 'push', state: 'unsupported' });
+    reg().then(function (r) { return r.pushManager.getSubscription(); }).then(function (sub) {
+      if (!sub) return toApp({ vnlc: 'push', state: 'off' });
+      var ep = sub.endpoint; return sub.unsubscribe().then(function () { ls(PSENT, ''); toApp({ vnlc: 'pushGone', endpoint: ep }); toApp({ vnlc: 'push', state: 'off' }); });
+    }).catch(function () { toApp({ vnlc: 'push', state: 'error' }); });
+  }
+  document.getElementById('pyes').onclick = function () { ls(PASKED, '1'); document.getElementById('psheet').classList.remove('on'); pushSub(); };
+  document.getElementById('pno').onclick = function () { ls(PASKED, '1'); document.getElementById('psheet').classList.remove('on'); toApp({ vnlc: 'push', state: 'later' }); };
+  if ('serviceWorker' in navigator) { try { navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.vnlc === 'pushClick') toApp({ vnlc: 'wake' }); }); } catch (er) { } }
   if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js'); } catch (e) { } }
 })();
 </script>
