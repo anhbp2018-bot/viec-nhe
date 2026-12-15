@@ -67,6 +67,8 @@ html,body{margin:0;height:100%;background:#fff;font-family:"Segoe UI",Arial,sans
   var IOS = /iPhone|iPad|iPod/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   // iPhone: không gắn manifest để "Thêm vào MH chính" lấy đúng địa chỉ đang mở (kèm vé vào lần đầu). Máy khác: gắn manifest để cài như ứng dụng.
   if (!IOS) { var ml = document.createElement('link'); ml.rel = 'manifest'; ml.href = 'manifest.webmanifest'; document.head.appendChild(ml); }
+  // Bản của trang mở app. App đọc số này để biết trang đã đủ mới cho chuông báo việc chưa.
+  var WV = '1.6.0-rc18';
   var KEY = 'vnlc_session_wrap', SEEN = 'vnlc_install_seen', SNAP = 'vnlc_snap';
   var frame = document.getElementById('app');
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k) || ''; if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) { return ''; } }
@@ -120,11 +122,13 @@ html,body{margin:0;height:100%;background:#fff;font-family:"Segoe UI",Arial,sans
     if (!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/i.test(e.origin) || !e.data || typeof e.data !== 'object') return;
     var d = e.data;
     APPO = e.origin;
+    // 1.6.0-rc18: app chạy ở khung con bên trong trang của Google, nên trả lời đúng vào khung đã gửi tin (e.source), không gửi vào khung ngoài.
+    if (e.source && inFrame(e.source)) APPW = e.source;
     if (d.vnlc === 'pushState') pushState(false);
     else if (d.vnlc === 'pushOn' && typeof d.key === 'string' && /^[A-Za-z0-9_-]{80,100}$/.test(d.key)) { PKEY = d.key; if (!d.auto) pushAsk(); else if (!ls(PASKED) && (standalone() || kind() === 'pc')) setTimeout(pushAsk, 2500); }
     else if (d.vnlc === 'seen' && typeof d.u === 'string' && d.u.length < 120 && Array.isArray(d.ids)) { var ids = d.ids.filter(function (x) { return typeof x === 'string' && /^[A-Za-z0-9_.:-]{1,60}$/.test(x); }).slice(0, 600); ls(SEENK, JSON.stringify({ u: d.u, ids: ids })); }
     else if (d.vnlc === 'pushOff') pushOff();
-    else if (d.vnlc === 'hello' && e.source) { var sn = null; try { sn = JSON.parse(ls(SEENK) || 'null'); } catch (er) { } e.source.postMessage({ vnlc: 'session', token: ls(KEY), wantIcon: IOS && !standalone() && !/Zalo/i.test(UA), seen: sn }, e.origin); }
+    else if (d.vnlc === 'hello' && e.source) { var sn = null; try { sn = JSON.parse(ls(SEENK) || 'null'); } catch (er) { } e.source.postMessage({ vnlc: 'session', wv: WV, token: ls(KEY), wantIcon: IOS && !standalone() && !/Zalo/i.test(UA), seen: sn }, e.origin); }
     else if (d.vnlc === 'icon' && typeof d.k === 'string' && /^[A-Za-z0-9_.-]{20,80}$/.test(d.k) && IOS && !standalone() && history.replaceState) history.replaceState(null, '', location.pathname + '?k=' + d.k);
     else if (d.vnlc === 'save' && typeof d.token === 'string' && d.token.length <= 200) ls(KEY, d.token);
     else if (d.vnlc === 'clear') { ls(KEY, ''); ls(SNAP, ''); ls(SEENK, ''); }
@@ -169,8 +173,10 @@ html,body{margin:0;height:100%;background:#fff;font-family:"Segoe UI",Arial,sans
 
   // ===== Thông báo đẩy (1.6.0-rc11) =====
   // App chạy trong khung của Google nên không tự đăng ký thông báo được; trang mở app này làm thay rồi báo lại cho app.
-  var APPO = '', PKEY = '', PSENT = 'vnlc_push_sent', PASKED = 'vnlc_push_asked', SEENK = 'vnlc_seen';
-  function toApp(msg) { try { if (APPO && frame.contentWindow) frame.contentWindow.postMessage(msg, APPO); } catch (er) { } }
+  var APPO = '', APPW = null, PKEY = '', PSENT = 'vnlc_push_sent', PASKED = 'vnlc_push_asked', SEENK = 'vnlc_seen';
+  /** Khung w có nằm trong khung app của trang này không (đi ngược lên các khung cha). */
+  function inFrame(w) { try { for (var i = 0; w && i < 8; i++) { if (w === frame.contentWindow) return true; if (w === window || w === w.parent) return false; w = w.parent; } } catch (er) { } return false; }
+  function toApp(msg) { try { var t = APPW || frame.contentWindow; if (APPO && t) t.postMessage(msg, APPO); } catch (er) { } }
   function pushCan() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
   function b64u(buf) { var b = new Uint8Array(buf), s = ''; for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
   function unb64u(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var r = atob(s), o = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) o[i] = r.charCodeAt(i); return o; }

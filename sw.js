@@ -1,4 +1,4 @@
-// Bản 1.6.0-rc11 (thông báo đẩy). Giúp Android nhận trang là ứng dụng cài được, và hiện thông báo khi có việc mới. Không lưu dữ liệu nào.
+// Bản 1.6.0-rc18 (thông báo đẩy). Giúp Android nhận trang là ứng dụng cài được, và hiện thông báo khi có việc mới. Không lưu dữ liệu nào.
 self.addEventListener('install', function () { self.skipWaiting(); });
 self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
 self.addEventListener('fetch', function (e) {
