@@ -1,4 +1,4 @@
-// Bản 1.6.0-rc18 (thông báo đẩy). Giúp Android nhận trang là ứng dụng cài được, và hiện thông báo khi có việc mới. Không lưu dữ liệu nào.
+// Bản 1.6.0-rc19 (thông báo đẩy). Giúp Android nhận trang là ứng dụng cài được, và hiện thông báo khi có việc mới. Không lưu dữ liệu nào.
 self.addEventListener('install', function () { self.skipWaiting(); });
 self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
 self.addEventListener('fetch', function (e) {
@@ -9,7 +9,7 @@ self.addEventListener('fetch', function (e) {
 });
 // Thông báo đẩy (1.6.0-rc11): máy chủ chỉ báo "có tin", không gửi nội dung việc; mở app để xem chi tiết.
 self.addEventListener('push', function (e) {
-  var body = 'Có việc mới hoặc cập nhật liên quan đến bạn. Bấm để mở app.';
+  var body = 'Có việc mới hoặc cập nhật liên quan đến bạn. Bấm để mở thẳng việc đó.';
   e.waitUntil(self.registration.showNotification('Việc nhẹ - Lương cao', {
     body: body, icon: 'icon-192.png', badge: 'icon-192.png', tag: 'vnlc', renotify: true,
     vibrate: [250, 120, 250, 120, 400], requireInteraction: false
@@ -18,7 +18,8 @@ self.addEventListener('push', function (e) {
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+    // 1.6.0-rc19: app đang mở thì báo app mở thẳng việc vừa báo; app đang đóng thì mở app kèm dấu p=1 để app tự mở việc đó.
     for (var i = 0; i < list.length; i++) { var c = list[i]; if ('focus' in c) { try { c.postMessage({ vnlc: 'pushClick' }); } catch (er) { } return c.focus(); } }
-    return self.clients.openWindow ? self.clients.openWindow('./') : null;
+    return self.clients.openWindow ? self.clients.openWindow('./?p=1') : null;
   }));
 });
